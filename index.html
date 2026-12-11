@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>PC Lab 3D — Explorador de Hardware y Simulador de Armado</title>
 
     <!-- Tailwind CSS -->
@@ -47,19 +47,31 @@
 
     <style>
         /* Estilos base y scrollbar personalizada */
+        html,
+        body {
+            height: 100vh;
+            height: 100dvh;
+            overscroll-behavior: none;
+        }
+
         body {
             background-color: #050810;
             color: #e2e8f0;
             overflow: hidden;
-            touch-action: none;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         /* Scrollbar técnica para el panel lateral */
+        .custom-scroll {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+
         .custom-scroll::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+            width: 5px;
+            height: 5px;
         }
 
         .custom-scroll::-webkit-scrollbar-track {
@@ -75,6 +87,10 @@
             background: rgba(6, 182, 212, 0.65);
         }
 
+        .safe-bottom {
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+        }
+
         /* Canvas 3D fluido */
         #three-canvas {
             display: block;
@@ -82,6 +98,7 @@
             height: 100%;
             outline: none;
             cursor: grab;
+            touch-action: none;
         }
 
         #three-canvas:active {
@@ -154,24 +171,40 @@
             height: 100%;
             outline: none;
             cursor: grab;
+            touch-action: none;
         }
 
         #component-3d-canvas:active {
             cursor: grabbing;
         }
+
+        /* Ajustes de alturas del panel móvil */
+        @media (max-width: 1023px) {
+            #side-panel[data-sheet="collapsed"] {
+                height: 104px;
+            }
+
+            #side-panel[data-sheet="half"] {
+                height: 46dvh;
+            }
+
+            #side-panel[data-sheet="expanded"] {
+                height: 68dvh;
+            }
+        }
     </style>
 </head>
 
-<body class="h-screen w-screen flex flex-col font-sans bg-tech-950 text-slate-200">
+<body class="h-[100dvh] w-screen flex flex-col font-sans bg-tech-950 text-slate-200">
 
     <!-- ==================== BARRA DE NAVEGACIÓN SUPERIOR ==================== -->
     <header
-        class="h-14 sm:h-16 shrink-0 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-2 z-30">
+        class="h-12 sm:h-16 shrink-0 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md px-2 sm:px-5 flex items-center justify-between gap-1.5 sm:gap-2 z-30">
         <!-- Marca / Logo -->
-        <div class="flex items-center gap-2.5 shrink-0">
+        <div class="flex items-center gap-2 shrink-0">
             <div
-                class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-fuchsia-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-cyan-500/25">
-                <svg class="w-5 h-5 text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-gradient-to-br from-cyan-400 via-fuchsia-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-cyan-500/25">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                     stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round"
                         d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
@@ -188,18 +221,18 @@
         </div>
 
         <!-- Selector de Modo (Explorador vs Instructivo de Armado) -->
-        <div class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <div class="flex items-center bg-slate-900/90 p-0.5 sm:p-1 rounded-xl border border-slate-800 min-w-0">
             <button id="btn-mode-explore"
-                class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 shadow-sm">
-                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                class="px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 shadow-sm">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round"
                         d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
                 <span id="nav-explore-label">Explorador 3D</span>
             </button>
             <button id="btn-mode-game"
-                class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
-                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                class="px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap text-slate-400 hover:text-slate-200 border border-transparent">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round"
                         d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                 </svg>
@@ -208,22 +241,22 @@
         </div>
 
         <!-- Controles derechos: Idioma (ES / EN / Bilingüe) + Audio -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
             <div
-                class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-slate-800 text-[11px] font-mono">
+                class="flex items-center bg-slate-900/90 p-0.5 rounded-lg sm:rounded-xl border border-slate-800 text-[10px] sm:text-[11px] font-mono">
                 <button id="btn-lang-both"
-                    class="px-2 py-1 rounded-lg bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 font-semibold transition-all"
+                    class="px-1.5 sm:px-2 py-1 rounded-md sm:rounded-lg bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 font-semibold transition-all"
                     title="Modo Bilingüe Español + Inglés">ES/EN</button>
                 <button id="btn-lang-es"
-                    class="px-2 py-1 rounded-lg text-slate-400 hover:text-white border border-transparent transition-all"
+                    class="px-1.5 sm:px-2 py-1 rounded-md sm:rounded-lg text-slate-400 hover:text-white border border-transparent transition-all"
                     title="Solo Español">ES</button>
                 <button id="btn-lang-en"
-                    class="px-2 py-1 rounded-lg text-slate-400 hover:text-white border border-transparent transition-all"
+                    class="px-1.5 sm:px-2 py-1 rounded-md sm:rounded-lg text-slate-400 hover:text-white border border-transparent transition-all"
                     title="English Only">EN</button>
             </div>
 
             <button id="btn-sound" title="Activar/Desactivar sonido / Toggle sound"
-                class="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-cyan-400 hover:border-cyan-500/40 transition-colors">
+                class="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-cyan-400 hover:border-cyan-500/40 transition-colors">
                 <svg id="icon-sound-on" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -239,10 +272,10 @@
     </header>
 
     <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
-    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+    <main class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden relative">
 
         <!-- ÁREA 3D INTERACTIVA PRINCIPAL -->
-        <section id="viewport-wrapper" class="relative flex-1 min-h-[48vh] lg:min-h-0 bg-tech-grid overflow-hidden">
+        <section id="viewport-wrapper" class="relative flex-1 min-h-[28dvh] lg:min-h-0 bg-tech-grid overflow-hidden">
             <!-- Canvas Three.js -->
             <canvas id="three-canvas"></canvas>
 
@@ -271,29 +304,29 @@
 
             <!-- HUD SUPERIOR EN MODO INSTRUCTIVO / ARMADO -->
             <div id="game-hud"
-                class="hidden absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                class="hidden absolute top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 z-20 flex items-center justify-between gap-1.5 sm:gap-2 pointer-events-none">
                 <div
-                    class="pointer-events-auto flex items-center gap-3 bg-slate-950/85 backdrop-blur-md border border-slate-800 rounded-2xl px-3.5 py-2 shadow-xl">
+                    class="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-slate-950/85 backdrop-blur-md border border-slate-800 rounded-xl sm:rounded-2xl px-2.5 sm:px-3.5 py-1.5 sm:py-2 shadow-xl">
                     <div>
                         <span id="hud-progress-lbl"
-                            class="text-[10px] uppercase tracking-wider text-slate-400 font-mono block">Paso /
+                            class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-mono block">Paso /
                             Step</span>
-                        <div class="flex items-center gap-2">
-                            <span id="game-progress-text" class="text-sm font-bold text-emerald-400 font-mono">0 /
+                        <div class="flex items-center gap-1.5 sm:gap-2">
+                            <span id="game-progress-text" class="text-xs sm:text-sm font-bold text-emerald-400 font-mono">0 /
                                 8</span>
-                            <div class="w-20 sm:w-28 h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="w-14 sm:w-28 h-1.5 sm:h-2 bg-slate-800 rounded-full overflow-hidden">
                                 <div id="game-progress-bar"
                                     class="h-full bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-emerald-400 transition-all duration-500"
                                     style="width: 0%"></div>
                             </div>
                         </div>
                     </div>
-                    <div class="h-7 w-px bg-slate-800"></div>
+                    <div class="h-6 sm:h-7 w-px bg-slate-800"></div>
                     <div>
                         <span id="hud-time-lbl"
-                            class="text-[10px] uppercase tracking-wider text-slate-400 font-mono block">Tiempo /
+                            class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-mono block">Tiempo /
                             Time</span>
-                        <span id="game-timer" class="text-sm font-semibold text-white font-mono">00:00</span>
+                        <span id="game-timer" class="text-xs sm:text-sm font-semibold text-white font-mono">00:00</span>
                     </div>
                     <div class="h-7 w-px bg-slate-800 hidden sm:block"></div>
                     <div class="hidden sm:block">
@@ -304,30 +337,30 @@
                     </div>
                 </div>
 
-                <div class="pointer-events-auto flex items-center gap-2">
+                <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button id="btn-game-reset"
-                        class="px-3 py-2 rounded-xl bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md border border-slate-700/80 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-all shadow-lg">
-                        <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                        class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md border border-slate-700/80 text-[11px] sm:text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-all shadow-lg">
+                        <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                             stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                         </svg>
-                        <span id="btn-reset-lbl">Reiniciar / Reset</span>
+                        <span id="btn-reset-lbl">Reiniciar</span>
                     </button>
                 </div>
             </div>
 
             <!-- BANNER DE ACCIÓN ACTIVA EN MODO ARMADO -->
             <div id="game-action-banner"
-                class="hidden absolute bottom-14 sm:bottom-4 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:min-w-[400px] max-w-xl z-20 pointer-events-none">
+                class="hidden absolute bottom-2 left-2 right-12 sm:bottom-4 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto sm:w-auto sm:min-w-[400px] max-w-xl z-20 pointer-events-none">
                 <div
-                    class="pointer-events-auto bg-slate-950/90 backdrop-blur-md border border-cyan-500/45 rounded-2xl p-3 shadow-2xl shadow-cyan-950/50 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 shrink-0 pulse-cyan"></div>
-                        <p id="game-instruction-text" class="text-xs sm:text-sm text-slate-200 leading-snug"></p>
+                    class="pointer-events-auto bg-slate-950/90 backdrop-blur-md border border-cyan-500/45 rounded-xl sm:rounded-2xl p-2 sm:p-3 shadow-2xl shadow-cyan-950/50 flex items-center justify-between gap-2 sm:gap-3">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-cyan-400 shrink-0 pulse-cyan"></div>
+                        <p id="game-instruction-text" class="text-[11px] sm:text-sm text-slate-200 leading-snug line-clamp-2 sm:line-clamp-none"></p>
                     </div>
                     <button id="btn-quick-install"
-                        class="hidden shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 via-emerald-400 to-cyan-400 hover:brightness-110 text-slate-950 font-bold text-xs transition-transform active:scale-95 shadow-md">
+                        class="hidden shrink-0 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-gradient-to-r from-cyan-400 via-emerald-400 to-cyan-400 hover:brightness-110 text-slate-950 font-bold text-[11px] sm:text-xs transition-transform active:scale-95 shadow-md">
                         Acoplar / Install
                     </button>
                 </div>
@@ -335,10 +368,10 @@
 
             <!-- CONTROLES FLOTANTES DEL MODO EXPLORADOR -->
             <div id="explorer-controls"
-                class="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-auto z-20 flex flex-wrap items-center justify-center sm:justify-start gap-2 pointer-events-none">
+                class="absolute bottom-2 left-2 right-12 sm:bottom-3 sm:left-4 sm:right-auto z-20 flex flex-wrap items-center justify-start gap-1.5 sm:gap-2 pointer-events-none">
                 <button id="btn-toggle-explode"
-                    class="pointer-events-auto px-3.5 py-2 rounded-xl bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md border border-slate-700/80 text-xs sm:text-sm font-medium text-slate-200 flex items-center gap-2 transition-all shadow-lg">
-                    <svg class="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                    class="pointer-events-auto px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md border border-slate-700/80 text-[11px] sm:text-sm font-medium text-slate-200 flex items-center gap-1.5 sm:gap-2 transition-all shadow-lg">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                         stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
@@ -347,8 +380,8 @@
                 </button>
 
                 <button id="btn-toggle-labels"
-                    class="pointer-events-auto px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 backdrop-blur-md border border-cyan-500/40 text-xs sm:text-sm font-medium text-cyan-300 flex items-center gap-2 transition-all shadow-lg">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    class="pointer-events-auto px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 backdrop-blur-md border border-cyan-500/40 text-[11px] sm:text-sm font-medium text-cyan-300 flex items-center gap-1.5 sm:gap-2 transition-all shadow-lg">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                     </svg>
@@ -356,22 +389,22 @@
                 </button>
             </div>
 
-            <!-- CONTROLES DE CÁMARA (Zoom y Reset) -->
-            <div class="absolute bottom-3 right-3 z-20 hidden sm:flex flex-col gap-1.5">
+            <!-- CONTROLES DE CÁMARA (Zoom y Reset — visibles en móvil y escritorio) -->
+            <div class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 z-20 flex flex-col gap-1 sm:gap-1.5">
                 <button id="btn-zoom-in" title="Acercar / Zoom In"
-                    class="w-9 h-9 rounded-xl bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-cyan-400 flex items-center justify-center transition-colors shadow-lg">
+                    class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-cyan-400 flex items-center justify-center transition-colors shadow-lg active:scale-95">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6" />
                     </svg>
                 </button>
                 <button id="btn-zoom-out" title="Alejar / Zoom Out"
-                    class="w-9 h-9 rounded-xl bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-cyan-400 flex items-center justify-center transition-colors shadow-lg">
+                    class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-cyan-400 flex items-center justify-center transition-colors shadow-lg active:scale-95">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M18 12H6" />
                     </svg>
                 </button>
                 <button id="btn-reset-cam" title="Restablecer cámara / Reset Camera"
-                    class="w-9 h-9 rounded-xl bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-emerald-400 flex items-center justify-center transition-colors shadow-lg">
+                    class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-emerald-400 flex items-center justify-center transition-colors shadow-lg active:scale-95">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
@@ -387,20 +420,36 @@
 
             <!-- INDICADOR DE CARGA DE MODELOS 3D (.GLB) -->
             <div id="glb-loading-badge"
-                class="hidden absolute top-3 right-3 z-30 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-cyan-500/40 text-[11px] font-mono text-cyan-200 shadow-lg">
-                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                class="hidden absolute top-2 right-2 sm:top-3 sm:right-3 z-30 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-cyan-500/40 text-[10px] sm:text-[11px] font-mono text-cyan-200 shadow-lg">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0"></span>
                 <span id="glb-loading-text">Cargando modelos 3D...</span>
             </div>
 
             <!-- NOTIFICACIÓN TOAST FLOTANTE -->
             <div id="toast-container"
-                class="absolute top-16 sm:top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none w-[92%] max-w-md flex flex-col items-center gap-2">
+                class="absolute top-14 sm:top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none w-[94%] max-w-md flex flex-col items-center gap-2">
             </div>
         </section>
 
         <!-- ==================== PANEL LATERAL DERECHO / INFERIOR ==================== -->
-        <aside
-            class="w-full lg:w-[420px] xl:w-[460px] h-[48vh] lg:h-full shrink-0 border-t lg:border-t-0 lg:border-l border-slate-800/90 bg-slate-950/95 flex flex-col overflow-hidden z-20">
+        <aside id="side-panel" data-sheet="half"
+            class="w-full lg:w-[420px] xl:w-[460px] lg:h-full shrink-0 border-t lg:border-t-0 lg:border-l border-slate-800/90 bg-slate-950/95 flex flex-col overflow-hidden z-20 transition-[height] duration-200 ease-out">
+
+            <!-- Barra de control del tamaño del panel (solo móvil/tablet) -->
+            <div class="lg:hidden shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-slate-800/70 bg-slate-900/80">
+                <button id="btn-sheet-collapse" type="button"
+                    class="px-2 py-0.5 rounded-lg text-[10px] font-mono text-slate-300 hover:text-cyan-300 bg-slate-800/80 border border-slate-700/70 transition-colors">
+                    ▼ 3D
+                </button>
+                <button id="btn-sheet-cycle" type="button" aria-label="Ajustar altura del panel"
+                    class="flex-1 flex items-center justify-center py-1">
+                    <span class="w-10 h-1 rounded-full bg-slate-600"></span>
+                </button>
+                <button id="btn-sheet-expand" type="button"
+                    class="px-2 py-0.5 rounded-lg text-[10px] font-mono text-slate-300 hover:text-cyan-300 bg-slate-800/80 border border-slate-700/70 transition-colors">
+                    ▲ Info
+                </button>
+            </div>
 
             <!-- ===== CONTENIDO DEL PANEL EN MODO EXPLORADOR ===== -->
             <div id="panel-explore" class="flex-1 flex flex-col overflow-hidden">
@@ -420,7 +469,7 @@
                 </div>
 
                 <!-- Ficha técnica + Visor 3D interactivo del componente seleccionado -->
-                <div class="flex-1 overflow-y-auto p-3.5 sm:p-4 custom-scroll space-y-4">
+                <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 safe-bottom custom-scroll space-y-3.5 sm:space-y-4">
                     <!-- Visor 3D Aislado del Componente (Rotable) -->
                     <div
                         class="relative rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950/60 overflow-hidden shadow-xl">
@@ -460,24 +509,24 @@
             </div>
 
             <!-- ===== CONTENIDO DEL PANEL EN MODO INSTRUCTIVO PASO A PASO ===== -->
-            <div id="panel-game" class="hidden flex-1 flex flex-col overflow-hidden">
+            <div id="panel-game" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden">
                 <!-- Instructivo Paso a Paso Bilingüe -->
                 <div id="game-step-guide"
-                    class="p-3.5 sm:p-4 border-b border-slate-800/90 shrink-0 bg-gradient-to-b from-slate-900/90 to-slate-950/90 max-h-[55%] overflow-y-auto custom-scroll">
+                    class="p-2.5 sm:p-4 border-b border-slate-800/90 shrink-0 bg-gradient-to-b from-slate-900/90 to-slate-950/90 max-h-[48%] sm:max-h-[55%] overflow-y-auto custom-scroll">
                     <!-- Generado dinámicamente por JS con el paso actual en ES + EN -->
                 </div>
 
                 <!-- Inventario interactivo -->
-                <div class="px-3.5 pt-2.5 pb-1 shrink-0 flex items-center justify-between">
+                <div class="px-3 sm:px-3.5 pt-2 pb-1 shrink-0 flex items-center justify-between">
                     <span id="tray-header-lbl"
-                        class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Bandeja de piezas / Parts
+                        class="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-slate-400">Bandeja de piezas / Parts
                         Tray</span>
                     <button id="btn-game-hint"
-                        class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono text-cyan-300 transition-colors">
+                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono text-cyan-300 transition-colors active:scale-95">
                         ? Pista / Hint
                     </button>
                 </div>
-                <div id="game-inventory-list" class="flex-1 overflow-y-auto p-3 pt-1.5 space-y-2 custom-scroll">
+                <div id="game-inventory-list" class="flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-3 pt-1.5 safe-bottom space-y-1.5 sm:space-y-2 custom-scroll">
                     <!-- Generado dinámicamente por JS -->
                 </div>
             </div>
@@ -486,28 +535,28 @@
 
     <!-- ==================== MODAL VISOR 3D AMPLIADO DE COMPONENTE ==================== -->
     <div id="inspector-modal"
-        class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+        class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-6">
         <div
-            class="bg-slate-900/95 border border-cyan-500/40 rounded-3xl max-w-5xl w-full h-[88vh] flex flex-col overflow-hidden shadow-2xl shadow-cyan-950/60">
+            class="bg-slate-900/95 border border-cyan-500/40 rounded-2xl sm:rounded-3xl max-w-5xl w-full h-[92dvh] sm:h-[88dvh] flex flex-col overflow-hidden shadow-2xl shadow-cyan-950/60">
             <!-- Cabecera del Modal -->
             <div
-                class="px-4 sm:px-6 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/80 shrink-0">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span id="modal-accent-dot" class="w-3 h-3 rounded-full shrink-0 bg-cyan-400"></span>
+                class="px-3 sm:px-6 py-2.5 sm:py-3.5 border-b border-slate-800 flex items-center justify-between gap-2 bg-slate-950/80 shrink-0">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span id="modal-accent-dot" class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full shrink-0 bg-cyan-400"></span>
                     <div class="min-w-0">
-                        <h3 id="modal-comp-title" class="text-sm sm:text-lg font-bold text-white truncate">Inspector 3D
+                        <h3 id="modal-comp-title" class="text-xs sm:text-lg font-bold text-white truncate">Inspector 3D
                         </h3>
-                        <p id="modal-comp-sub" class="text-[11px] font-mono text-cyan-400 truncate"></p>
+                        <p id="modal-comp-sub" class="text-[10px] sm:text-[11px] font-mono text-cyan-400 truncate"></p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button id="btn-modal-autorotate"
-                        class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-xs font-mono text-cyan-300 hover:bg-cyan-500/25 transition-colors">
+                        class="px-2 sm:px-2.5 py-1.5 rounded-lg sm:rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-[10px] sm:text-xs font-mono text-cyan-300 hover:bg-cyan-500/25 transition-colors whitespace-nowrap">
                         Auto-Rotar: ON
                     </button>
                     <button id="btn-close-inspector"
-                        class="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-500/50 text-slate-300 hover:text-rose-300 transition-colors">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        class="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-800 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-500/50 text-slate-300 hover:text-rose-300 transition-colors">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
@@ -515,17 +564,18 @@
             </div>
 
             <!-- Cuerpo del Modal: 3D Rotable a la izquierda + Info Bilingüe a la derecha -->
-            <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+            <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
                 <div id="modal-3d-mount"
-                    class="relative flex-1 min-h-[42%] md:min-h-0 bg-tech-grid border-b md:border-b-0 md:border-r border-slate-800">
+                    class="relative h-[42%] md:h-auto md:flex-1 shrink-0 bg-tech-grid border-b md:border-b-0 md:border-r border-slate-800">
                     <!-- Aquí se transfiere el canvas #component-3d-canvas cuando el modal está abierto -->
                     <div
-                        class="absolute bottom-3 left-3 pointer-events-none px-3 py-1 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-slate-300">
-                        ↻ Arrastra para rotar 360° • Rueda para zoom / Drag to rotate • Scroll to zoom
+                        class="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 pointer-events-none px-2.5 py-1 rounded-lg sm:rounded-xl bg-slate-950/80 border border-slate-800 text-[10px] sm:text-[11px] font-mono text-slate-300">
+                        <span class="sm:hidden">↻ Arrastra para rotar • Pellizca para zoom</span>
+                        <span class="hidden sm:inline">↻ Arrastra para rotar 360° • Rueda para zoom / Drag to rotate • Scroll to zoom</span>
                     </div>
                 </div>
                 <div id="modal-comp-info"
-                    class="w-full md:w-[400px] lg:w-[440px] overflow-y-auto p-4 sm:p-5 custom-scroll bg-slate-950/60">
+                    class="flex-1 min-h-0 w-full md:flex-none md:w-[400px] lg:w-[440px] overflow-y-auto p-3.5 sm:p-5 safe-bottom custom-scroll bg-slate-950/60">
                     <!-- Ficha técnica detallada bilingüe -->
                 </div>
             </div>
@@ -534,9 +584,9 @@
 
     <!-- ==================== MODAL DE VICTORIA DEL ARMADO ==================== -->
     <div id="victory-modal"
-        class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
         <div
-            class="bg-slate-900 border border-emerald-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl shadow-emerald-950/50 text-center relative overflow-hidden">
+            class="bg-slate-900 border border-emerald-500/40 rounded-2xl sm:rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl shadow-emerald-950/50 text-center relative">
             <div
                 class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-emerald-400">
             </div>
@@ -1092,6 +1142,8 @@
             soundEnabled: true,
             pcPoweredOn: true,
             inspectorModalOpen: false,
+            mobileSheet: 'half',
+            mobileStepsOpen: false,
             game: {
                 installedIds: new Set(),
                 selectedInventoryId: null,
@@ -2510,9 +2562,10 @@
                     return false;
                 }
 
+                const isMobile = window.innerWidth < 768;
                 try {
-                    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-                    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+                    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
                     this.renderer.shadowMap.enabled = true;
                     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
                     this.renderer.outputEncoding = THREE.sRGBEncoding;
@@ -2535,15 +2588,19 @@
                 const h = wrapper.clientHeight || 600;
                 this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
                 this.renderer.setSize(w, h, false);
+                const initRadius = this.getResponsiveRadius(8.2);
+                this.cam.radius = initRadius;
+                this.cam.targetRadius = initRadius;
 
-                // Iluminación de estudio PBR + Sombras suaves 2048x2048
+                // Iluminación de estudio PBR + Sombras suaves adaptadas a GPU móvil/escritorio
                 const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.75);
                 this.scene.add(hemiLight);
 
                 const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
                 keyLight.position.set(-6, 9, 7);
                 keyLight.castShadow = true;
-                keyLight.shadow.mapSize.set(2048, 2048);
+                const shadowRes = isMobile ? 1024 : 2048;
+                keyLight.shadow.mapSize.set(shadowRes, shadowRes);
                 keyLight.shadow.bias = -0.0004;
                 keyLight.shadow.camera.near = 1;
                 keyLight.shadow.camera.far = 26;
@@ -2589,6 +2646,7 @@
 
                 this.bindControls(canvas);
                 window.addEventListener('resize', () => this.onResize());
+                window.addEventListener('orientationchange', () => setTimeout(() => this.onResize(), 200));
                 this.initialized = true;
                 return true;
             },
@@ -2747,8 +2805,9 @@
                     this.cam.lastY = y;
                 };
 
-                const endDrag = (clientX, clientY) => {
-                    const wasClick = this.cam.isDragging && this.cam.dragDistance < 7;
+                const endDrag = (clientX, clientY, isTouch = false) => {
+                    const tapThreshold = isTouch ? 14 : 7;
+                    const wasClick = this.cam.isDragging && this.cam.dragDistance < tapThreshold;
                     this.cam.isDragging = false;
                     if (wasClick && typeof clientX === 'number') {
                         this.handleCanvasClick(clientX, clientY);
@@ -2757,7 +2816,7 @@
 
                 canvas.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
                 window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
-                window.addEventListener('mouseup', e => endDrag(e.clientX, e.clientY));
+                window.addEventListener('mouseup', e => endDrag(e.clientX, e.clientY, false));
 
                 canvas.addEventListener('wheel', e => {
                     e.preventDefault();
@@ -2792,8 +2851,8 @@
                 }, { passive: true });
 
                 canvas.addEventListener('touchend', e => {
-                    if (e.changedTouches.length === 1) {
-                        endDrag(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+                    if (e.touches.length === 0 && e.changedTouches.length === 1) {
+                        endDrag(e.changedTouches[0].clientX, e.changedTouches[0].clientY, true);
                     } else {
                         this.cam.isDragging = false;
                     }
@@ -2843,12 +2902,21 @@
                 }
             },
 
+            getResponsiveRadius(baseRadius) {
+                if (!this.camera) return baseRadius;
+                const aspect = this.camera.aspect || 1;
+                if (aspect < 1.05) {
+                    return Math.min(13.5, baseRadius * Math.min(1.42, 1.05 / Math.max(aspect, 0.55)));
+                }
+                return baseRadius;
+            },
+
             focusComponent(id) {
                 const item = HARDWARE_DATA.find(x => x.id === id);
                 if (!item || !item.camFocus) return;
                 this.cam.targetTheta = item.camFocus.theta;
                 this.cam.targetPhi = item.camFocus.phi;
-                this.cam.targetRadius = item.camFocus.radius;
+                this.cam.targetRadius = this.getResponsiveRadius(item.camFocus.radius);
                 this.cam.targetLookAt.set(
                     item.camFocus.target[0],
                     item.camFocus.target[1],
@@ -2859,7 +2927,7 @@
             resetCamera() {
                 this.cam.targetTheta = -0.78;
                 this.cam.targetPhi = 1.32;
-                this.cam.targetRadius = 8.2;
+                this.cam.targetRadius = this.getResponsiveRadius(8.2);
                 this.cam.targetLookAt.set(0, 0, 0);
             },
 
@@ -2972,6 +3040,7 @@
             rotX: 0.25,
             rotY: 0.65,
             zoomZ: 3.3,
+            lastPinchDist: 0,
             initialized: false,
 
             init() {
@@ -2979,9 +3048,10 @@
                 const mount = document.getElementById('mini-3d-mount');
                 if (!canvas || typeof THREE === 'undefined') return;
 
+                const isMobile = window.innerWidth < 768;
                 try {
                     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-                    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
                     this.renderer.outputEncoding = THREE.sRGBEncoding;
                     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
                     this.renderer.toneMappingExposure = 1.18;
@@ -3038,6 +3108,12 @@
                         this.dragging = true;
                         this.lastX = e.touches[0].clientX;
                         this.lastY = e.touches[0].clientY;
+                    } else if (e.touches.length === 2) {
+                        this.dragging = false;
+                        this.lastPinchDist = Math.hypot(
+                            e.touches[0].clientX - e.touches[1].clientX,
+                            e.touches[0].clientY - e.touches[1].clientY
+                        );
                     }
                 }, { passive: true });
                 canvas.addEventListener('touchmove', e => {
@@ -3046,11 +3122,24 @@
                         this.rotX = Math.max(-1.3, Math.min(1.3, this.rotX + (e.touches[0].clientY - this.lastY) * 0.014));
                         this.lastX = e.touches[0].clientX;
                         this.lastY = e.touches[0].clientY;
+                    } else if (e.touches.length === 2) {
+                        const dist = Math.hypot(
+                            e.touches[0].clientX - e.touches[1].clientX,
+                            e.touches[0].clientY - e.touches[1].clientY
+                        );
+                        if (this.lastPinchDist > 0) {
+                            this.zoomZ = Math.max(1.8, Math.min(6.2, this.zoomZ + (this.lastPinchDist - dist) * 0.014));
+                        }
+                        this.lastPinchDist = dist;
                     }
                 }, { passive: true });
-                canvas.addEventListener('touchend', () => { this.dragging = false; });
+                canvas.addEventListener('touchend', () => {
+                    this.dragging = false;
+                    this.lastPinchDist = 0;
+                });
 
                 window.addEventListener('resize', () => this.resizeToCurrentMount());
+                window.addEventListener('orientationchange', () => setTimeout(() => this.resizeToCurrentMount(), 200));
                 this.initialized = true;
 
                 // Generar capturas PNG de estudio de alta resolución (640x360) antes de mostrar el visor
@@ -3469,14 +3558,57 @@
          */
         const UI = {
             labelElements: {},
+            _lastCompact: null,
+
+            isCompact() {
+                return window.innerWidth < 640;
+            },
+
+            tCompact(obj) {
+                if (!obj) return '';
+                if (typeof obj === 'string') return obj;
+                if (AppState.lang === 'en') return obj.en || obj.es || '';
+                if (AppState.lang === 'es' || this.isCompact()) return obj.es || obj.en || '';
+                return tText(obj);
+            },
+
+            setMobileSheetMode(mode) {
+                const panel = document.getElementById('side-panel');
+                if (!panel) return;
+                AppState.mobileSheet = mode;
+                panel.setAttribute('data-sheet', mode);
+
+                const btnCol = document.getElementById('btn-sheet-collapse');
+                const btnExp = document.getElementById('btn-sheet-expand');
+                if (btnCol) {
+                    btnCol.classList.toggle('border-cyan-400/60', mode === 'collapsed');
+                    btnCol.classList.toggle('text-cyan-300', mode === 'collapsed');
+                }
+                if (btnExp) {
+                    btnExp.classList.toggle('border-cyan-400/60', mode === 'expanded');
+                    btnExp.classList.toggle('text-cyan-300', mode === 'expanded');
+                }
+
+                // Reajustar ambos canvas 3D tras la transición CSS
+                setTimeout(() => {
+                    Engine3D.onResize();
+                    ComponentViewer3D.resizeToCurrentMount();
+                }, 60);
+                setTimeout(() => {
+                    Engine3D.onResize();
+                    ComponentViewer3D.resizeToCurrentMount();
+                }, 240);
+            },
 
             init() {
+                this._lastCompact = this.isCompact();
                 this.bindEvents();
                 this.applyLanguageUI();
                 this.create3DLabelElements();
                 this.renderExplorerList();
                 this.renderComponentDetails(AppState.selectedId);
                 this.updateExploreSlotVisibility();
+                this.setMobileSheetMode(AppState.mobileSheet);
             },
 
             bindEvents() {
@@ -3550,6 +3682,45 @@
                     document.getElementById('victory-modal').classList.add('hidden');
                     GameLogic.start();
                 });
+
+                // Controles de altura del panel inferior en móvil/tablet
+                const btnSheetCol = document.getElementById('btn-sheet-collapse');
+                const btnSheetExp = document.getElementById('btn-sheet-expand');
+                const btnSheetCycle = document.getElementById('btn-sheet-cycle');
+                if (btnSheetCol) {
+                    btnSheetCol.addEventListener('click', () => {
+                        SoundFX.play('click');
+                        this.setMobileSheetMode(AppState.mobileSheet === 'collapsed' ? 'half' : 'collapsed');
+                    });
+                }
+                if (btnSheetExp) {
+                    btnSheetExp.addEventListener('click', () => {
+                        SoundFX.play('click');
+                        this.setMobileSheetMode(AppState.mobileSheet === 'expanded' ? 'half' : 'expanded');
+                    });
+                }
+                if (btnSheetCycle) {
+                    btnSheetCycle.addEventListener('click', () => {
+                        SoundFX.play('click');
+                        const order = ['half', 'expanded', 'collapsed'];
+                        const next = order[(order.indexOf(AppState.mobileSheet) + 1) % order.length];
+                        this.setMobileSheetMode(next);
+                    });
+                }
+
+                window.addEventListener('resize', () => {
+                    const compact = this.isCompact();
+                    if (compact !== this._lastCompact) {
+                        this._lastCompact = compact;
+                        this.applyLanguageUI();
+                        this.create3DLabelElements();
+                        this.renderExplorerList();
+                        if (AppState.mode === 'game') {
+                            this.renderStepGuide();
+                            this.renderGameInventory();
+                        }
+                    }
+                });
             },
 
             setLanguage(lang) {
@@ -3560,8 +3731,8 @@
                     const btn = document.getElementById(`btn-lang-${k}`);
                     const active = k === lang;
                     btn.className = active
-                        ? 'px-2 py-1 rounded-lg bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 font-semibold transition-all'
-                        : 'px-2 py-1 rounded-lg text-slate-400 hover:text-white border border-transparent transition-all';
+                        ? 'px-1.5 sm:px-2 py-1 rounded-md sm:rounded-lg bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 font-semibold transition-all'
+                        : 'px-1.5 sm:px-2 py-1 rounded-md sm:rounded-lg text-slate-400 hover:text-white border border-transparent transition-all';
                 });
 
                 this.applyLanguageUI();
@@ -3578,17 +3749,32 @@
             },
 
             applyLanguageUI() {
-                document.getElementById('nav-explore-label').textContent = tText({ es: 'Explorador 3D', en: '3D Explorer' });
-                document.getElementById('nav-game-label').textContent = tText({ es: 'Guía de Armado', en: 'Build Guide' });
+                const compact = this.isCompact();
+                document.getElementById('nav-explore-label').textContent = compact
+                    ? this.tCompact({ es: 'Explorar', en: 'Explore' })
+                    : tText({ es: 'Explorador 3D', en: '3D Explorer' });
+                document.getElementById('nav-game-label').textContent = compact
+                    ? this.tCompact({ es: 'Armar', en: 'Build' })
+                    : tText({ es: 'Guía de Armado', en: 'Build Guide' });
                 document.getElementById('text-explode').textContent = AppState.isExploded
-                    ? tText({ es: 'Ensamblada', en: 'Assembled' })
-                    : tText({ es: 'Vista explotada', en: 'Exploded View' });
-                document.getElementById('text-labels').textContent = tText({ es: 'Etiquetas', en: 'Labels' });
+                    ? (compact ? this.tCompact({ es: 'Armada', en: 'Built' }) : tText({ es: 'Ensamblada', en: 'Assembled' }))
+                    : (compact ? this.tCompact({ es: 'Explotar', en: 'Explode' }) : tText({ es: 'Vista explotada', en: 'Exploded View' }));
+                document.getElementById('text-labels').textContent = compact
+                    ? this.tCompact({ es: 'Etiquetas', en: 'Labels' })
+                    : tText({ es: 'Etiquetas', en: 'Labels' });
                 document.getElementById('explore-list-title').textContent = tText({ es: 'Componentes', en: 'Components' });
-                document.getElementById('mini-3d-title').textContent = tText({ es: 'Visor 3D del Componente', en: '3D Component Viewer' });
-                document.getElementById('btn-expand-lbl').textContent = tText({ es: 'Ampliar 3D', en: 'Expand 3D' });
-                document.getElementById('tray-header-lbl').textContent = tText({ es: 'Bandeja de piezas', en: 'Parts Tray' });
-                document.getElementById('btn-reset-lbl').textContent = tText({ es: 'Reiniciar', en: 'Reset' });
+                document.getElementById('mini-3d-title').textContent = compact
+                    ? this.tCompact({ es: 'Visor 3D', en: '3D Viewer' })
+                    : tText({ es: 'Visor 3D del Componente', en: '3D Component Viewer' });
+                document.getElementById('btn-expand-lbl').textContent = compact
+                    ? this.tCompact({ es: 'Ampliar', en: 'Expand' })
+                    : tText({ es: 'Ampliar 3D', en: 'Expand 3D' });
+                document.getElementById('tray-header-lbl').textContent = compact
+                    ? this.tCompact({ es: 'Bandeja de piezas', en: 'Parts Tray' })
+                    : tText({ es: 'Bandeja de piezas', en: 'Parts Tray' });
+                document.getElementById('btn-reset-lbl').textContent = compact
+                    ? this.tCompact({ es: 'Reiniciar', en: 'Reset' })
+                    : tText({ es: 'Reiniciar', en: 'Reset' });
                 document.getElementById('orbit-hint-text').textContent = tText({
                     es: 'Arrastra para rotar 360° • Clic en pieza para inspeccionar en 3D',
                     en: 'Drag to orbit 360° • Click any part to inspect in 3D'
@@ -3604,8 +3790,8 @@
                 const btnGame = document.getElementById('btn-mode-game');
 
                 if (mode === 'explore') {
-                    btnExp.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 shadow-sm';
-                    btnGame.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent';
+                    btnExp.className = 'px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 shadow-sm';
+                    btnGame.className = 'px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap text-slate-400 hover:text-slate-200 border border-transparent';
 
                     document.getElementById('panel-explore').classList.remove('hidden');
                     document.getElementById('panel-game').classList.add('hidden');
@@ -3622,8 +3808,8 @@
                     Engine3D.resetCamera();
                     ComponentViewer3D.resizeToCurrentMount();
                 } else {
-                    btnGame.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 shadow-sm';
-                    btnExp.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent';
+                    btnGame.className = 'px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 shadow-sm';
+                    btnExp.className = 'px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap text-slate-400 hover:text-slate-200 border border-transparent';
 
                     document.getElementById('panel-explore').classList.add('hidden');
                     document.getElementById('panel-game').classList.remove('hidden');
@@ -3631,6 +3817,9 @@
                     document.getElementById('game-hud').classList.remove('hidden');
                     document.getElementById('game-action-banner').classList.remove('hidden');
 
+                    if (AppState.mobileSheet === 'collapsed') {
+                        this.setMobileSheetMode('half');
+                    }
                     AppState.isExploded = false;
                     GameLogic.start();
                 }
@@ -3639,17 +3828,18 @@
             renderExplorerList() {
                 const container = document.getElementById('explorer-component-list');
                 container.innerHTML = '';
+                const compact = this.isCompact();
 
                 HARDWARE_DATA.forEach(item => {
                     const isSel = AppState.selectedId === item.id;
                     const btn = document.createElement('button');
-                    btn.className = `shrink-0 lg:shrink text-left px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-all flex items-center gap-2 ${isSel
+                    btn.className = `shrink-0 lg:shrink text-left px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${isSel
                             ? 'bg-cyan-500/15 border-cyan-400/70 text-white shadow-sm'
                             : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-900'
                         }`;
                     btn.innerHTML = `
-                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.accentColor}"></span>
-                        <span class="truncate">${tText(item.shortName)}</span>
+                        <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full shrink-0" style="background:${item.accentColor}"></span>
+                        <span class="truncate">${compact ? this.tCompact(item.shortName) : tText(item.shortName)}</span>
                     `;
                     btn.addEventListener('click', () => this.selectExploreComponent(item.id, true));
                     container.appendChild(btn);
@@ -3778,10 +3968,12 @@
             create3DLabelElements() {
                 const layer = document.getElementById('labels-layer');
                 layer.innerHTML = '';
+                const compact = this.isCompact();
                 HARDWARE_DATA.forEach(item => {
                     const el = document.createElement('button');
-                    el.className = 'label-3d px-2.5 py-1 rounded-full bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-[11px] font-mono text-slate-200 hover:border-cyan-400 hover:text-cyan-300 shadow-lg flex items-center gap-1.5';
-                    el.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${item.accentColor}"></span><span>${tText(item.shortName)}</span>`;
+                    el.className = 'label-3d px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-[10px] sm:text-[11px] font-mono text-slate-200 hover:border-cyan-400 hover:text-cyan-300 shadow-lg flex items-center gap-1 sm:gap-1.5 whitespace-nowrap max-w-[140px] sm:max-w-none';
+                    const labelTxt = compact ? this.tCompact(item.shortName) : tText(item.shortName);
+                    el.innerHTML = `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0" style="background:${item.accentColor}"></span><span class="truncate">${labelTxt}</span>`;
                     el.addEventListener('click', (e) => {
                         e.stopPropagation();
                         if (AppState.mode === 'explore') this.selectExploreComponent(item.id, true);
@@ -3796,6 +3988,9 @@
                 const w = Engine3D.renderer.domElement.clientWidth;
                 const h = Engine3D.renderer.domElement.clientHeight;
                 const vec = new THREE.Vector3();
+                const padX = this.isCompact() ? 48 : 30;
+                const padTop = 22;
+                const padBot = this.isCompact() ? 50 : 34;
 
                 HARDWARE_DATA.forEach(item => {
                     const el = this.labelElements[item.id];
@@ -3809,9 +4004,11 @@
                     vec.project(Engine3D.camera);
                     if (vec.z > 1) { el.style.display = 'none'; return; }
 
+                    const px = Math.max(padX, Math.min(w - padX, (vec.x * 0.5 + 0.5) * w));
+                    const py = Math.max(padTop, Math.min(h - padBot, (-vec.y * 0.5 + 0.5) * h));
                     el.style.display = 'flex';
-                    el.style.left = `${(vec.x * 0.5 + 0.5) * w}px`;
-                    el.style.top = `${(-vec.y * 0.5 + 0.5) * h}px`;
+                    el.style.left = `${px}px`;
+                    el.style.top = `${py}px`;
 
                     const isSel = AppState.selectedId === item.id;
                     el.classList.toggle('border-cyan-400', isSel);
@@ -3824,6 +4021,7 @@
                 const layer = document.getElementById('fastener-labels-layer');
                 if (!layer) return;
                 layer.innerHTML = '';
+                const compact = this.isCompact();
 
                 Engine3D.activeFasteners.forEach(f => {
                     const btn = document.createElement('button');
@@ -3832,8 +4030,8 @@
                     const colorClass = f.kind === 'connector'
                         ? 'border-cyan-400 text-cyan-200 bg-cyan-950/90'
                         : (f.kind === 'latch' ? 'border-fuchsia-400 text-fuchsia-200 bg-fuchsia-950/90' : 'border-amber-400 text-amber-200 bg-amber-950/90');
-                    btn.className = `fastener-label-3d px-2.5 py-1 rounded-full border backdrop-blur-md text-[10px] font-mono font-semibold shadow-xl flex items-center gap-1 cursor-pointer ${colorClass}`;
-                    btn.innerHTML = `<span>${icon}</span><span>${tText(f.label)}</span>`;
+                    btn.className = `fastener-label-3d px-2 sm:px-2.5 py-1 rounded-full border backdrop-blur-md text-[10px] font-mono font-semibold shadow-xl flex items-center gap-1 cursor-pointer whitespace-nowrap ${colorClass}`;
+                    btn.innerHTML = `<span>${icon}</span><span>${compact ? this.tCompact(f.label) : tText(f.label)}</span>`;
                     btn.addEventListener('click', (e) => {
                         e.stopPropagation();
                         GameLogic.fastenPoint(f.id);
@@ -3848,6 +4046,9 @@
                 const w = Engine3D.renderer.domElement.clientWidth;
                 const h = Engine3D.renderer.domElement.clientHeight;
                 const vec = new THREE.Vector3();
+                const padX = this.isCompact() ? 54 : 36;
+                const padTop = this.isCompact() ? 56 : 44;
+                const padBot = this.isCompact() ? 58 : 44;
 
                 Engine3D.activeFasteners.forEach(f => {
                     if (!f.labelEl) return;
@@ -3861,9 +4062,11 @@
                         f.labelEl.style.display = 'none';
                         return;
                     }
+                    const px = Math.max(padX, Math.min(w - padX, (vec.x * 0.5 + 0.5) * w));
+                    const py = Math.max(padTop, Math.min(h - padBot, (-vec.y * 0.5 + 0.5) * h));
                     f.labelEl.style.display = 'flex';
-                    f.labelEl.style.left = `${(vec.x * 0.5 + 0.5) * w}px`;
-                    f.labelEl.style.top = `${(-vec.y * 0.5 + 0.5) * h}px`;
+                    f.labelEl.style.left = `${px}px`;
+                    f.labelEl.style.top = `${py}px`;
                 });
             },
 
@@ -3916,10 +4119,13 @@
                     </div>
                 ` : '';
 
+                const compact = this.isCompact();
+                const showStepsList = !compact || AppState.mobileStepsOpen;
+
                 container.innerHTML = `
-                    <div class="space-y-2.5">
+                    <div class="space-y-2">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-16 h-14 rounded-xl overflow-hidden border border-slate-700 shrink-0 bg-studio-card shadow flex items-center justify-center p-1">
+                            <div class="w-12 h-11 sm:w-16 sm:h-14 rounded-xl overflow-hidden border border-slate-700 shrink-0 bg-studio-card shadow flex items-center justify-center p-1">
                                 <img
                                     src="${studioImg}"
                                     alt="${next.shortName.es}"
@@ -3929,19 +4135,23 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center justify-between gap-1.5">
                                     <span class="px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold text-slate-950 shrink-0" style="background:${next.accentColor}">
-                                        ${tText({ es: `PASO ${next.order}/8`, en: `STEP ${next.order}/8` })}
+                                        ${compact ? this.tCompact({ es: `PASO ${next.order}/8`, en: `STEP ${next.order}/8` }) : tText({ es: `PASO ${next.order}/8`, en: `STEP ${next.order}/8` })}
                                     </span>
-                                    <button id="btn-guide-inspect3d" class="shrink-0 px-2 py-0.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-500/40 text-[10px] font-mono text-cyan-300 transition-colors">
-                                        3D ↻
-                                    </button>
+                                    <div class="flex items-center gap-1">
+                                        ${compact ? `<button id="btn-toggle-mobile-steps" class="shrink-0 px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-mono text-slate-200 transition-colors">${AppState.mobileStepsOpen ? '▴ ' + this.tCompact({ es: 'Ocultar', en: 'Hide' }) : '▾ ' + this.tCompact({ es: 'Pasos', en: 'Steps' })}</button>` : ''}
+                                        <button id="btn-guide-inspect3d" class="shrink-0 px-2 py-0.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-500/40 text-[10px] font-mono text-cyan-300 transition-colors">
+                                            3D ↻
+                                        </button>
+                                    </div>
                                 </div>
-                                <h3 class="text-xs sm:text-sm font-bold text-white truncate mt-1">${tText(next.name)}</h3>
-                                <div class="text-[10px] font-mono text-emerald-400 truncate">▸ ${tText(next.slotName)}</div>
+                                <h3 class="text-xs sm:text-sm font-bold text-white truncate mt-0.5 sm:mt-1">${compact ? this.tCompact(next.name) : tText(next.name)}</h3>
+                                <div class="text-[10px] font-mono text-emerald-400 truncate">▸ ${compact ? this.tCompact(next.slotName) : tText(next.slotName)}</div>
                             </div>
                         </div>
 
                         ${fastenersHTML}
 
+                        ${showStepsList ? `
                         <ol class="space-y-1.5">
                             ${next.steps.map((st, idx) => `
                                 <li class="flex items-start gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl p-2">
@@ -3951,24 +4161,31 @@
                                     </div>
                                 </li>
                             `).join('')}
-                        </ol>
+                        </ol>` : ''}
 
-                        <div class="text-[11px] font-mono px-2.5 py-1.5 rounded-xl ${isFastening
+                        <div class="text-[10px] sm:text-[11px] font-mono px-2.5 py-1.5 rounded-xl ${isFastening
                         ? 'bg-amber-500/15 border border-amber-400/50 text-amber-200'
                         : isSelected
                             ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300'
                             : 'bg-cyan-500/10 border border-cyan-500/30 text-cyan-300'
                     }">
                             ${isFastening
-                        ? tText({ es: '🔩 Haz clic en los tornillos/conectores brillantes en el 3D para fijar la pieza.', en: '🔩 Click the glowing screws/connectors in 3D to secure the part.' })
+                        ? (compact ? this.tCompact({ es: '🔩 Toca los puntos brillantes en el 3D o los botones arriba.', en: '🔩 Tap glowing points in 3D or buttons above.' }) : tText({ es: '🔩 Haz clic en los tornillos/conectores brillantes en el 3D para fijar la pieza.', en: '🔩 Click the glowing screws/connectors in 3D to secure the part.' }))
                         : isSelected
-                            ? tText({ es: '✓ Pieza lista: haz clic en la ranura brillante en el 3D (o en "Acoplar").', en: '✓ Part ready: click the glowing 3D slot (or "Install").' })
-                            : tText({ es: '↓ Busca y selecciona esta pieza en la bandeja inferior.', en: '↓ Find and select this part in the tray below.' })
+                            ? (compact ? this.tCompact({ es: '✓ Toca la ranura brillante en 3D o "Acoplar".', en: '✓ Tap the glowing 3D slot or "Install".' }) : tText({ es: '✓ Pieza lista: haz clic en la ranura brillante en el 3D (o en "Acoplar").', en: '✓ Part ready: click the glowing 3D slot (or "Install").' }))
+                            : (compact ? this.tCompact({ es: '↓ Selecciona esta pieza en la bandeja inferior.', en: '↓ Pick this part from the tray below.' }) : tText({ es: '↓ Busca y selecciona esta pieza en la bandeja inferior.', en: '↓ Find and select this part in the tray below.' }))
                     }
                         </div>
                     </div>
                 `;
 
+                const toggleStepsBtn = document.getElementById('btn-toggle-mobile-steps');
+                if (toggleStepsBtn) {
+                    toggleStepsBtn.addEventListener('click', () => {
+                        AppState.mobileStepsOpen = !AppState.mobileStepsOpen;
+                        this.renderStepGuide();
+                    });
+                }
                 const inspectBtn = document.getElementById('btn-guide-inspect3d');
                 if (inspectBtn) {
                     inspectBtn.addEventListener('click', () => this.openInspectorModal(next.id));
@@ -4022,10 +4239,10 @@
                             </div>
                             <div class="min-w-0">
                                 <div class="text-xs font-semibold ${installed ? 'text-emerald-300 line-through' : 'text-white'} truncate">
-                                    ${tText(item.shortName)}
+                                    ${this.isCompact() ? this.tCompact(item.shortName) : tText(item.shortName)}
                                 </div>
                                 <div class="text-[10px] font-mono text-slate-400 truncate">
-                                    ${installed ? tText({ es: 'Instalado', en: 'Installed' }) : fastening ? tText({ es: 'Ajustando tornillos...', en: 'Fastening...' }) : tText(item.category)}
+                                    ${installed ? (this.isCompact() ? this.tCompact({ es: 'Instalado', en: 'Installed' }) : tText({ es: 'Instalado', en: 'Installed' })) : fastening ? (this.isCompact() ? this.tCompact({ es: 'Ajustando...', en: 'Fastening...' }) : tText({ es: 'Ajustando tornillos...', en: 'Fastening...' })) : (this.isCompact() ? this.tCompact(item.category) : tText(item.category))}
                                 </div>
                             </div>
                         </div>
@@ -4037,7 +4254,7 @@
                                     ? 'bg-cyan-400 text-slate-950 font-bold'
                                     : 'bg-slate-800 text-slate-300'
                         }">
-                            ${installed ? 'OK' : fastening ? '🔩' : selected ? tText({ es: 'En mano', en: 'Held' }) : tText({ es: 'Elegir', en: 'Pick' })}
+                            ${installed ? 'OK' : fastening ? '🔩' : selected ? (this.isCompact() ? this.tCompact({ es: 'En mano', en: 'Held' }) : tText({ es: 'En mano', en: 'Held' })) : (this.isCompact() ? this.tCompact({ es: 'Elegir', en: 'Pick' }) : tText({ es: 'Elegir', en: 'Pick' }))}
                         </span>
                     `;
 
@@ -4060,9 +4277,10 @@
                 document.getElementById('game-instruction-text').textContent = text;
                 const btn = document.getElementById('btn-quick-install');
                 btn.classList.toggle('hidden', !showQuickInstallBtn);
+                const compact = this.isCompact();
                 btn.textContent = AppState.game.fasteningCompId
-                    ? tText({ es: '🔩 Ajustar punto', en: '🔩 Fasten Next' })
-                    : tText({ es: 'Acoplar / Install', en: 'Install Part' });
+                    ? (compact ? this.tCompact({ es: '🔩 Ajustar', en: '🔩 Fasten' }) : tText({ es: '🔩 Ajustar punto', en: '🔩 Fasten Next' }))
+                    : (compact ? this.tCompact({ es: 'Acoplar', en: 'Install' }) : tText({ es: 'Acoplar / Install', en: 'Install Part' }));
             },
 
             formatTime(sec) {
