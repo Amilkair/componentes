@@ -1,0 +1,6 @@
+# Unused duplicate 3D model
+modelos 3d/* (1).glb
+
+# OS files
+.DS_Store
+Thumbs.db
